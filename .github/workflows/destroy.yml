@@ -1,0 +1,57 @@
+name: Destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "destroy" to tear everything down'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_REGION: us-central1
+  TF_VAR_project_id: ${{ secrets.GCP_PROJECT_ID }}
+  TF_VAR_region: us-central1
+  TF_VAR_domain: ${{ secrets.CUSTOM_DOMAIN }}
+  TF_VAR_alarm_email: ${{ secrets.ALARM_EMAIL }}
+  TF_VAR_smtp_host: ${{ secrets.SMTP_HOST }}
+  TF_VAR_smtp_port: ${{ secrets.SMTP_PORT }}
+  TF_VAR_smtp_username: ${{ secrets.SMTP_USERNAME }}
+  TF_VAR_smtp_from_email: ${{ secrets.SMTP_FROM_EMAIL }}
+  TF_VAR_smtp_password: ${{ secrets.SMTP_PASSWORD }}
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  destroy:
+    if: ${{ github.event.inputs.confirm == 'destroy' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+          terraform_wrapper: false
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          # Option B (Workload Identity Federation): see README
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Terraform init
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
+            -backend-config="prefix=shopnova/dev"
+
+      - name: Terraform destroy
+        run: terraform destroy -auto-approve

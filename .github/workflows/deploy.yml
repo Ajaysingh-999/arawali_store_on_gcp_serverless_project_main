@@ -1,0 +1,109 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_REGION: us-central1
+  TF_VAR_project_id: ${{ secrets.GCP_PROJECT_ID }}
+  TF_VAR_region: us-central1
+  TF_VAR_domain: ${{ secrets.CUSTOM_DOMAIN }}
+  TF_VAR_alarm_email: ${{ secrets.ALARM_EMAIL }}
+  TF_VAR_smtp_host: ${{ secrets.SMTP_HOST }}
+  TF_VAR_smtp_port: ${{ secrets.SMTP_PORT }}
+  TF_VAR_smtp_username: ${{ secrets.SMTP_USERNAME }}
+  TF_VAR_smtp_from_email: ${{ secrets.SMTP_FROM_EMAIL }}
+  TF_VAR_smtp_password: ${{ secrets.SMTP_PASSWORD }}
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+          terraform_wrapper: false
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          # Option B (Workload Identity Federation): remove the line above and add:
+          # workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          # service_account: ${{ secrets.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Terraform init
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
+            -backend-config="prefix=shopnova/dev"
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        run: terraform plan -out=tfplan
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve tfplan
+
+      - name: Read outputs
+        id: tf
+        run: |
+          echo "bucket=$(terraform output -raw frontend_bucket)" >> "$GITHUB_OUTPUT"
+          echo "urlmap=$(terraform output -raw url_map_name)" >> "$GITHUB_OUTPUT"
+          echo "url=$(terraform output -raw site_url)" >> "$GITHUB_OUTPUT"
+          echo "ip=$(terraform output -raw load_balancer_ip)" >> "$GITHUB_OUTPUT"
+          API_KEY="$(terraform output -raw api_key)"
+          echo "::add-mask::$API_KEY"
+          echo "api_key=$API_KEY" >> "$GITHUB_OUTPUT"
+
+      - name: Seed products
+        working-directory: .
+        env:
+          GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+        run: |
+          pip install -r scripts/requirements.txt --quiet
+          python scripts/seed_products.py
+
+      - name: Generate frontend config (Identity Platform API key)
+        working-directory: .
+        run: echo "window.APP_CONFIG={apiKey:'${{ steps.tf.outputs.api_key }}'};" > frontend/config.js
+
+      - name: Upload frontend to Cloud Storage
+        working-directory: .
+        run: gcloud storage rsync frontend "gs://${{ steps.tf.outputs.bucket }}" --recursive --delete-unmatched-destination-objects
+
+      - name: Invalidate Cloud CDN cache
+        run: gcloud compute url-maps invalidate-cdn-cache "${{ steps.tf.outputs.urlmap }}" --path "/*" --global --project "${{ secrets.GCP_PROJECT_ID }}" --async
+
+      - name: Summary
+        run: |
+          {
+            echo "### Site URL ${{ steps.tf.outputs.url }}"
+            echo ""
+            echo "Load balancer IP: \`${{ steps.tf.outputs.ip }}\`"
+            echo "The Google-managed HTTPS certificate can take 10-60 minutes to become active on the first deploy."
+          } >> "$GITHUB_STEP_SUMMARY"

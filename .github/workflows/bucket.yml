@@ -1,0 +1,43 @@
+name: Create State Bucket
+
+on:
+  workflow_dispatch:
+    inputs:
+      bucket_name:
+        description: "Globally unique GCS bucket name for Terraform state"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_REGION: us-central1
+
+jobs:
+  create-state-bucket:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          # Option B (Workload Identity Federation): remove the line above and add:
+          # workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          # service_account: ${{ secrets.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Create and configure the state bucket
+        env:
+          BUCKET_NAME: ${{ inputs.bucket_name }}
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          gcloud storage buckets create "gs://$BUCKET_NAME" \
+            --project="$PROJECT_ID" \
+            --location="$GCP_REGION" \
+            --uniform-bucket-level-access \
+            --public-access-prevention
+          gcloud storage buckets update "gs://$BUCKET_NAME" --versioning
