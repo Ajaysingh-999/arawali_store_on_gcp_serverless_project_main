@@ -5,6 +5,8 @@
 resource "google_identity_platform_config" "main" {
   project = var.project_id
 
+  authorized_domains = ["localhost", local.site_domain]
+
   sign_in {
     allow_duplicate_emails = false
 
@@ -14,15 +16,26 @@ resource "google_identity_platform_config" "main" {
     }
   }
 
-  notification {
-    send_email {
-      # Verification links in the e-mails point back to the storefront, which completes the
-      # verification (frontend/index.html handles ?mode=verifyEmail&oobCode=...)
-      callback_uri = "https://${local.site_domain}/"
-    }
+  depends_on = [google_project_service.apis]
+}
+
+# Verification links in the e-mails point back to the storefront, which completes the
+# verification (frontend/index.html handles ?mode=verifyEmail&oobCode=...).
+resource "terraform_data" "email_callback" {
+  triggers_replace = [local.site_domain]
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      curl -sS --fail-with-body -X PATCH \
+        "https://identitytoolkit.googleapis.com/admin/v2/projects/${var.project_id}/config?updateMask=notification.sendEmail.callbackUri" \
+        -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+        -H "x-goog-user-project: ${var.project_id}" \
+        -H "Content-Type: application/json" \
+        -d '{"notification":{"sendEmail":{"callbackUri":"https://${local.site_domain}/"}}}'
+    EOT
   }
 
-  depends_on = [google_project_service.apis]
+  depends_on = [google_identity_platform_config.main]
 }
 
 # Browser API key, limited to the two Google APIs the login screen calls
