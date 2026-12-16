@@ -1,10 +1,16 @@
 [
-  {"product_id": "p001", "name": "Wireless Headphones", "category": "electronics", "price": 59.99, "emoji": "🎧", "description": "Bluetooth over-ear headphones"},
-  {"product_id": "p002", "name": "Mechanical Keyboard", "category": "electronics", "price": 79.50, "emoji": "⌨️", "description": "Hot-swappable switches"},
-  {"product_id": "p003", "name": "USB-C Hub", "category": "electronics", "price": 34.00, "emoji": "🔌", "description": "7-in-1 hub"},
-  {"product_id": "p004", "name": "Running Shoes", "category": "fashion", "price": 89.00, "emoji": "👟", "description": "Lightweight daily trainers"},
-  {"product_id": "p005", "name": "Denim Jacket", "category": "fashion", "price": 64.90, "emoji": "🧥", "description": "Classic fit"},
-  {"product_id": "p006", "name": "Coffee Grinder", "category": "home", "price": 42.25, "emoji": "☕", "description": "Burr grinder"},
-  {"product_id": "p007", "name": "Desk Lamp", "category": "home", "price": 27.80, "emoji": "💡", "description": "LED, adjustable"},
-  {"product_id": "p008", "name": "Yoga Mat", "category": "sports", "price": 22.00, "emoji": "🧘", "description": "Non-slip, 6mm"}
+  {"product_id": "p001", "name": "Basmati Rice, 5 kg", "category": "staples", "price": 650, "emoji": "🌾", "description": "Aged long-grain rice that cooks up fluffy."},
+  {"product_id": "p002", "name": "Whole Wheat Atta, 5 kg", "category": "staples", "price": 280, "emoji": "🍞", "description": "Stone-ground flour for soft rotis."},
+  {"product_id": "p003", "name": "Toor Dal, 1 kg", "category": "staples", "price": 170, "emoji": "🫘", "description": "Split pigeon peas, cleaned and polished."},
+  {"product_id": "p004", "name": "Assam Tea, 500 g", "category": "staples", "price": 300, "emoji": "🍵", "description": "Strong, malty leaves for masala chai."},
+  {"product_id": "p005", "name": "Kashmiri Chilli, 200 g", "category": "spices", "price": 180, "emoji": "🌶️", "description": "Deep red colour with mild heat."},
+  {"product_id": "p006", "name": "Turmeric Powder, 200 g", "category": "spices", "price": 90, "emoji": "🟡", "description": "Bright, earthy haldi from Erode."},
+  {"product_id": "p007", "name": "Garam Masala, 100 g", "category": "spices", "price": 110, "emoji": "🫚", "description": "House blend of eleven roasted spices."},
+  {"product_id": "p008", "name": "Cumin Seeds, 250 g", "category": "spices", "price": 140, "emoji": "🌿", "description": "Whole jeera for tempering."},
+  {"product_id": "p009", "name": "Desi Ghee, 1 L", "category": "dairy", "price": 650, "emoji": "🫙", "description": "Slow-cooked from cow's milk butter."},
+  {"product_id": "p010", "name": "Fresh Paneer, 400 g", "category": "dairy", "price": 190, "emoji": "🧀", "description": "Soft, made this morning."},
+  {"product_id": "p011", "name": "Set Curd, 500 g", "category": "dairy", "price": 60, "emoji": "🥛", "description": "Thick, mildly tangy dahi."},
+  {"product_id": "p012", "name": "Bikaneri Bhujia, 400 g", "category": "snacks", "price": 180, "emoji": "🥨", "description": "Crunchy moth-bean sev from Bikaner."},
+  {"product_id": "p013", "name": "Roasted Makhana, 150 g", "category": "snacks", "price": 220, "emoji": "🍿", "description": "Light fox nuts with rock salt."},
+  {"product_id": "p014", "name": "Mango Pickle, 500 g", "category": "snacks", "price": 160, "emoji": "🥭", "description": "Sun-cured in mustard oil."}
 ]
