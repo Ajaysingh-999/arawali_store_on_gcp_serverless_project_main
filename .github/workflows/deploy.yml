@@ -53,13 +53,15 @@ jobs:
           # service_account: ${{ secrets.GCP_DEPLOY_SA }}
 
       - uses: google-github-actions/setup-gcloud@v2
+
       - name: Enable bootstrap APIs
         run: |
           gcloud services enable \
             cloudresourcemanager.googleapis.com \
             serviceusage.googleapis.com \
             iam.googleapis.com \
-            --project "$PROJECT_ID"
+            --project "${{ secrets.GCP_PROJECT_ID }}"
+
       - name: Terraform init
         run: |
           terraform init \
