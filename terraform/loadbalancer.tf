@@ -16,7 +16,9 @@ resource "google_compute_global_address" "lb" {
 # Google-managed certificate. Provisioning takes ~10-60 minutes after the first apply
 # (the domain must resolve to the load balancer IP; <ip>.sslip.io does so automatically).
 resource "google_compute_managed_ssl_certificate" "main" {
-  name_prefix = "${substr(local.name, 0, 20)}-cert-"
+  # The name must change whenever the domain changes, so create_before_destroy can
+  # build the new certificate before removing the old one.
+  name = "${substr(local.name, 0, 30)}-cert-${substr(md5(local.site_domain), 0, 8)}"
 
   managed {
     domains = [local.site_domain]
